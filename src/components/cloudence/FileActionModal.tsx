@@ -66,11 +66,11 @@ function FileActionSheetContent({
       .then(() => onDelete?.(file.id))
       .catch((error: unknown) => {
         showToast({
-          title: "Delete failed",
+          title: canShare ? "Delete failed" : "Removal failed",
           message:
             error instanceof Error
               ? error.message
-              : "The file could not be deleted.",
+              : "The file could not be removed.",
           variant: "error",
         });
       });
@@ -143,6 +143,7 @@ function FileActionSheetContent({
       {activeAction === "delete" && (
         <DeleteConfirmationPanel
           fileName={file.name}
+          sharedFile={!canShare}
           onCancel={() => setActiveAction(null)}
           onConfirm={handleDeleteConfirm}
         />

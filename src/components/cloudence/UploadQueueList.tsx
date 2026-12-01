@@ -89,7 +89,7 @@ function statusLabel(status: UploadQueueItem["status"]) {
     case "failed":
       return "Failed";
     case "invalid":
-      return "Over 50 MB · remove this file";
+      return "Over your upload limit · remove this file";
     default:
       return "Waiting";
   }

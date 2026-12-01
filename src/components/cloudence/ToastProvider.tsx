@@ -6,7 +6,8 @@ import React, {
     useRef,
     useState,
 } from "react";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { X } from "lucide-react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
 
@@ -40,12 +41,18 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
     const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
     const insets = useSafeAreaInsets();
 
+    const dismissToast = useCallback(() => {
+        if (timeout.current) clearTimeout(timeout.current);
+        timeout.current = null;
+        setToast(null);
+    }, []);
+
     const showToast = useCallback((options: ToastOptions) => {
         if (timeout.current) clearTimeout(timeout.current);
         const id = ++nextId.current;
         setToast({ ...options, id });
-        timeout.current = setTimeout(() => setToast(null), 3200);
-    }, []);
+        timeout.current = setTimeout(dismissToast, 3200);
+    }, [dismissToast]);
 
     useEffect(
         () => () => {
@@ -65,10 +72,10 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
                 statusBarTranslucent
                 animationType="fade"
                 presentationStyle="overFullScreen"
-                onRequestClose={() => setToast(null)}
+                onRequestClose={dismissToast}
             >
                 {toast && (
-                    <View pointerEvents="none" style={styles.modalFill}>
+                    <View pointerEvents="box-none" style={styles.modalFill}>
                         <View
                             key={toast.id}
                             accessibilityRole={
@@ -102,6 +109,17 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
                                         </Text>
                                     ) : null}
                                 </View>
+                                <Pressable
+                                    onPress={dismissToast}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Dismiss notification"
+                                    style={({ pressed }) => [
+                                        styles.closeButton,
+                                        pressed && styles.closeButtonPressed,
+                                    ]}
+                                >
+                                    <X size={18} color={theme.colors.secondaryText} />
+                                </Pressable>
                             </View>
                         </View>
                     </View>
@@ -152,6 +170,16 @@ const styles = StyleSheet.create({
         paddingVertical: 11,
     },
     title: { color: theme.colors.text, fontSize: 14, fontWeight: "700" },
+    closeButton: {
+        width: 44,
+        minHeight: 44,
+        alignSelf: "center",
+        alignItems: "center",
+        justifyContent: "center",
+        marginRight: 4,
+        borderRadius: 12,
+    },
+    closeButtonPressed: { opacity: 0.6 },
     message: {
         color: theme.colors.secondaryText,
         fontSize: 12,

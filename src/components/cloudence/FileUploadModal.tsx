@@ -43,7 +43,7 @@ export default function FileUploadModal({
 }: Props) {
     const { width, height } = useWindowDimensions();
     const { showToast } = useToast();
-    const { queue, setQueue, addAssetsToQueue } = useFileUploadQueue();
+    const { queue, setQueue, addAssetsToQueue, maxUploadBytes } = useFileUploadQueue();
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const uploadingRef = useRef(false);
@@ -215,7 +215,7 @@ export default function FileUploadModal({
                                             Upload to Cloudence
                                         </Text>
                                         <Text style={styles.subtitle}>
-                                            Size limits vary by file type
+                                            Up to {maxUploadBytes / (1024 * 1024)} MB per file; limits vary by file type
                                         </Text>
                                     </View>
                                 </View>

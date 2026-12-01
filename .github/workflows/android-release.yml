@@ -74,7 +74,7 @@ jobs:
       - name: Check TypeScript
         run: npx tsc --noEmit
 
-      - name: Read saved Android version code
+      - name: Read saved Android release version
         id: saved-version
         uses: actions/github-script@v8
         env:
@@ -86,39 +86,58 @@ jobs:
             });
             const config = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
             const code = config.expo.android.versionCode;
+            const version = config.expo.version;
             if (!Number.isSafeInteger(code) || code < 1) {
               throw new Error('Saved Android version code is invalid.');
             }
             core.setOutput('version-code', code);
+            core.setOutput('version', version);
 
       - name: Set release version and Android version code
         id: release-version
         env:
           SAVED_ANDROID_VERSION_CODE: ${{ steps.saved-version.outputs.version-code }}
+          SAVED_APP_VERSION: ${{ steps.saved-version.outputs.version }}
         run: |
           node <<'NODE'
           const fs = require("node:fs");
           const config = JSON.parse(fs.readFileSync("app.json", "utf8"));
-          const previousCode = Number(process.env.SAVED_ANDROID_VERSION_CODE);
+          const savedCode = Number(process.env.SAVED_ANDROID_VERSION_CODE);
+          const localCode = config.expo.android.versionCode;
+          const previousCode = Math.max(savedCode, localCode);
           const versionCode = previousCode + 1;
-          if (!Number.isSafeInteger(previousCode) || previousCode < 1 ||
+          if (!Number.isSafeInteger(savedCode) || savedCode < 1 ||
+              !Number.isSafeInteger(localCode) || localCode < 1 ||
               !Number.isSafeInteger(versionCode) || versionCode > 2100000000) {
             throw new Error("Android version code must be an integer between 1 and 2100000000.");
           }
           const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-          const baseVersion = config.expo.version;
-          if (!versionPattern.test(baseVersion)) {
-            throw new Error("app.json version must use major.minor.patch format.");
-          }
+          const localVersion = config.expo.version;
+          const savedVersion = process.env.SAVED_APP_VERSION;
+          const parseVersion = value => {
+            if (typeof value !== "string" || !versionPattern.test(value) ||
+                !value.split('.').map(Number).every(Number.isSafeInteger)) {
+              throw new Error("Local and saved app.json versions must use valid major.minor.patch values.");
+            }
+            return value.split('.').map(Number);
+          };
+          const compareVersions = (left, right) => {
+            const a = parseVersion(left), b = parseVersion(right);
+            for (let i = 0; i < 3; i++) {
+              if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+            }
+            return 0;
+          };
+          const baseVersion = compareVersions(savedVersion, localVersion) > 0 ? savedVersion : localVersion;
           if (process.env.GITHUB_REF_TYPE === "tag") {
             const tagVersion = (process.env.GITHUB_REF_NAME ?? "").replace(/^v/, "");
-            if (!process.env.GITHUB_REF_NAME?.startsWith("v") || !versionPattern.test(tagVersion)) {
-              throw new Error("Release tags must use vMAJOR.MINOR.PATCH format.");
+            if (!process.env.GITHUB_REF_NAME?.startsWith("v") || compareVersions(tagVersion, baseVersion) < 0) {
+              throw new Error("Release tags must use vMAJOR.MINOR.PATCH and cannot be older than app.json.");
             }
             config.expo.version = tagVersion;
           } else {
-            const [major, minor, patch] = baseVersion.split(".");
-            const nextPatch = Number(patch) + 1;
+            const [major, minor, patch] = parseVersion(baseVersion);
+            const nextPatch = patch + 1;
             if (!Number.isSafeInteger(nextPatch)) {
               throw new Error("Generated patch version exceeds the safe integer range.");
             }
@@ -201,6 +220,59 @@ jobs:
           "$apksigner_path" verify --verbose "$apk"
           jarsigner -verify "$aab"
 
+      - name: Sync released version back to app.json
+        if: ${{ success() }}
+        uses: actions/github-script@v8
+        env:
+          RELEASE_VERSION: ${{ steps.release-version.outputs.version }}
+          RELEASE_VERSION_CODE: ${{ steps.release-version.outputs.version-code }}
+          TARGET_BRANCH: ${{ github.ref_type == 'branch' && github.ref_name || github.event.repository.default_branch }}
+        with:
+          script: |
+            const branch = process.env.TARGET_BRANCH;
+            const version = process.env.RELEASE_VERSION;
+            const versionCode = Number(process.env.RELEASE_VERSION_CODE);
+            const repo = context.repo;
+            const newerVersion = (left, right) => {
+              const a = left.split('.').map(Number);
+              const b = right.split('.').map(Number);
+              for (let i = 0; i < 3; i++) {
+                if (a[i] !== b[i]) return a[i] > b[i];
+              }
+              return false;
+            };
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const { data: file } = await github.rest.repos.getContent({
+                ...repo, path: 'app.json', ref: branch,
+              });
+              const config = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+              const currentCode = config.expo.android.versionCode;
+              if (currentCode === versionCode && config.expo.version === version) {
+                core.info('app.json already matches this release.');
+                return;
+              }
+              if (currentCode >= versionCode || newerVersion(config.expo.version, version)) {
+                throw new Error(`Cannot save release ${version} (${versionCode}): ${branch}/app.json changed to ${config.expo.version} (${currentCode}). Rerun the workflow from the latest branch.`);
+              }
+              // Merge only version fields into the latest file, preserving other app changes.
+              config.expo.version = version;
+              config.expo.android.versionCode = versionCode;
+              try {
+                await github.rest.repos.createOrUpdateFileContents({
+                  ...repo, path: 'app.json', branch, sha: file.sha,
+                  message: `chore: sync Android release ${version} (${versionCode}) [skip ci]`,
+                  content: Buffer.from(`${JSON.stringify(config, null, 2)}\n`).toString('base64'),
+                });
+                core.info(`Synced ${branch}/app.json to ${version} (${versionCode}).`);
+                return;
+              } catch (error) {
+                if (error.status === 403) {
+                  throw new Error(`Cannot update ${branch}/app.json. Allow GitHub Actions contents: write and ensure branch rules permit the release commit. No release assets have been published.`, { cause: error });
+                }
+                if (error.status !== 409 || attempt === 2) throw error;
+              }
+            }
+
       - name: Prepare versioned release files
         id: release-files
         run: |
@@ -250,56 +322,6 @@ jobs:
           Tag builds use the tag version and publish both files to GitHub Releases.
           Manual builds increase the patch version by one.
           Android version code: $RELEASE_VERSION_CODE.
-          Version changes are saved by the final step only after all release steps succeed.
+          Version changes were committed to app.json after the signed build was verified.
+          Pull the target branch to update your local app.json.
           EOF
-
-      - name: Sync released version back to app.json
-        if: ${{ success() }}
-        uses: actions/github-script@v8
-        env:
-          RELEASE_VERSION: ${{ steps.release-version.outputs.version }}
-          RELEASE_VERSION_CODE: ${{ steps.release-version.outputs.version-code }}
-          TARGET_BRANCH: ${{ github.ref_type == 'branch' && github.ref_name || github.event.repository.default_branch }}
-        with:
-          script: |
-            const branch = process.env.TARGET_BRANCH;
-            const version = process.env.RELEASE_VERSION;
-            const versionCode = Number(process.env.RELEASE_VERSION_CODE);
-            const repo = context.repo;
-            const newerVersion = (left, right) => {
-              const a = left.split('.').map(Number);
-              const b = right.split('.').map(Number);
-              for (let i = 0; i < 3; i++) {
-                if (a[i] !== b[i]) return a[i] > b[i];
-              }
-              return false;
-            };
-            for (let attempt = 0; attempt < 3; attempt++) {
-              const { data: file } = await github.rest.repos.getContent({
-                ...repo, path: 'app.json', ref: branch,
-              });
-              const config = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
-              const currentCode = config.expo.android.versionCode;
-              if (currentCode === versionCode && config.expo.version === version) {
-                core.info('app.json already matches this release.');
-                return;
-              }
-              if (currentCode >= versionCode || newerVersion(config.expo.version, version)) {
-                core.warning(`Skipped version sync: ${branch} already has a newer version.`);
-                return;
-              }
-              // Merge only version fields into the latest file, preserving other app changes.
-              config.expo.version = version;
-              config.expo.android.versionCode = versionCode;
-              try {
-                await github.rest.repos.createOrUpdateFileContents({
-                  ...repo, path: 'app.json', branch, sha: file.sha,
-                  message: `chore: sync Android release ${version} (${versionCode}) [skip ci]`,
-                  content: Buffer.from(`${JSON.stringify(config, null, 2)}\n`).toString('base64'),
-                });
-                core.info(`Synced ${branch}/app.json to ${version} (${versionCode}).`);
-                return;
-              } catch (error) {
-                if (error.status !== 409 || attempt === 2) throw error;
-              }
-            }

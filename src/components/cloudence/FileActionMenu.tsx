@@ -44,7 +44,7 @@ export default function FileActionMenu({ canShare, onSelect, onDownload }: Props
         onPress={onDownload}
       />
       <ActionRow
-        label="Delete file"
+        label={canShare ? "Delete file" : "Remove from my files"}
         icon={<Trash2 size={18} color={theme.colors.error} />}
         iconBackground={theme.colors.errorBg}
         destructive

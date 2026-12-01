@@ -256,6 +256,17 @@ export async function deleteFile(accessToken: string, fileId: string) {
   }
 }
 
+export async function leaveSharedFile(accessToken: string, fileId: string) {
+  const result = await apiRequest<unknown>(
+    `/cloudence/files/${encodeURIComponent(fileId)}/access`,
+    accessToken,
+    { method: "DELETE" },
+  );
+  if (!isRecord(result) || result.status !== "success") {
+    throw new Error("The server did not confirm removal from your files.");
+  }
+}
+
 function uploadWebFile(
   body: FormData,
   accessToken: string,

@@ -2,14 +2,16 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useState,
 } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import type { UploadQueueItem } from "./UploadQueueList";
-
-const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+import { useCloudenceData } from "../../data/CloudenceDataProvider";
+import { maxUploadBytes } from "../../lib/uploads/uploadLimits";
 
 type FileUploadQueueContextValue = {
+  maxUploadBytes: number;
   queue: UploadQueueItem[];
   setQueue: React.Dispatch<React.SetStateAction<UploadQueueItem[]>>;
   addAssetsToQueue: (assets: DocumentPicker.DocumentPickerAsset[]) => void;
@@ -24,7 +26,14 @@ const FileUploadQueueContext =
 export function FileUploadQueueProvider({
   children,
 }: React.PropsWithChildren) {
+  const { usage } = useCloudenceData();
+  const uploadLimit = maxUploadBytes(usage);
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
+  const visibleQueue = useMemo(() => queue.map(item =>
+    item.status === "queued" || item.status === "invalid"
+      ? { ...item, status: item.asset.size !== undefined && item.asset.size > uploadLimit ? "invalid" as const : "queued" as const }
+      : item,
+  ), [queue, uploadLimit]);
   const [filesUploadRequested, setFilesUploadRequested] = useState(false);
 
   const addAssetsToQueue = useCallback(
@@ -39,10 +48,7 @@ export function FileUploadQueueProvider({
             id: `${asset.uri}:${Date.now()}:${Math.random()}`,
             asset,
             uploadName: "",
-            status:
-              asset.size !== undefined && asset.size > MAX_UPLOAD_BYTES
-                ? "invalid"
-                : "queued",
+            status: "queued",
           });
         }
         return [...current, ...newItems];
@@ -63,7 +69,8 @@ export function FileUploadQueueProvider({
   return (
     <FileUploadQueueContext.Provider
       value={{
-        queue,
+        queue: visibleQueue,
+        maxUploadBytes: uploadLimit,
         setQueue,
         addAssetsToQueue,
         filesUploadRequested,

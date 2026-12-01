@@ -141,7 +141,7 @@ export default function FileSharePanel({ file, onClose, onShare }: Props) {
         </View>
 
         <Text style={styles.sharedSectionTitle}>
-          Users with access ({file.users.length})
+          Shared with ({file.users.length})
         </Text>
         <ScrollView
           ref={emailListRef}
