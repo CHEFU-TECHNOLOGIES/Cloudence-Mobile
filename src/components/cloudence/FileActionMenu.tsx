@@ -9,11 +9,12 @@ import { ActionModalType } from "../../types/file";
 import { styles } from "./FileActionModal.styles";
 
 type Props = {
+  canShare: boolean;
   onSelect: (action: Exclude<ActionModalType, null>) => void;
   onDownload: () => void;
 };
 
-export default function FileActionMenu({ onSelect, onDownload }: Props) {
+export default function FileActionMenu({ canShare, onSelect, onDownload }: Props) {
   return (
     <View style={styles.actionsList}>
       <ActionRow
@@ -28,12 +29,14 @@ export default function FileActionMenu({ onSelect, onDownload }: Props) {
         iconBackground="#EFF6FF"
         onPress={() => onSelect("details")}
       />
-      <ActionRow
-        label="Share with others"
-        icon={<Share2 size={18} color="#7C3AED" />}
-        iconBackground="#F5F3FF"
-        onPress={() => onSelect("share")}
-      />
+      {canShare && (
+        <ActionRow
+          label="Share with others"
+          icon={<Share2 size={18} color="#7C3AED" />}
+          iconBackground="#F5F3FF"
+          onPress={() => onSelect("share")}
+        />
+      )}
       <ActionRow
         label="Download file"
         icon={<Download size={18} color="#059669" />}

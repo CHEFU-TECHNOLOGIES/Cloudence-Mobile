@@ -1,5 +1,6 @@
 import { X } from "lucide-react-native";
 import { useState } from "react";
+import { useSession } from "../../auth/SessionContext";
 import {
   Pressable,
   KeyboardAvoidingView,
@@ -50,9 +51,12 @@ function FileActionSheetContent({
   onShare,
   onDownload,
 }: Omit<Props, "visible" | "onCancelDownload"> & { file: CloudFile }) {
-  const [activeAction, setActiveAction] = useState<ActionModalType>(
+  const { user } = useSession();
+  const canShare = Boolean(user?.id && file.owner.id === user.id);
+  const [selectedAction, setActiveAction] = useState<ActionModalType>(
     initialAction ?? null,
   );
+  const activeAction = selectedAction === "share" && !canShare ? null : selectedAction;
   const { width, height } = useWindowDimensions();
   const { showToast } = useToast();
 
@@ -117,6 +121,7 @@ function FileActionSheetContent({
 
       {activeAction === null && (
         <FileActionMenu
+          canShare={canShare}
           onSelect={setActiveAction}
           onDownload={handleStartDownload}
         />
