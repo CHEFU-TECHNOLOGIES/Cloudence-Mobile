@@ -51,3 +51,5 @@ export async function clearUserMetadataCache(userId: string) {
     keys.forEach((key) => { if (key?.startsWith(prefix(userId))) store?.removeItem(key); });
   } catch { /* No persistent storage is available. */ }
 }
+
+export const invalidateUserMetadataCache = clearUserMetadataCache;

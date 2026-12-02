@@ -138,7 +138,7 @@ export default function SubscriptionPromotion({ blocked }: Props) {
                             {[
                                 "50 GB of secure cloud storage",
                                 "2× upload limits, up to 100 MB per file",
-                                "Priority support and faster sync",
+                                "7-day deleted file recovery",
                                 "AI-powered background removal",
                             ].map((benefit) => (
                                 <View key={benefit} style={styles.benefitRow}>

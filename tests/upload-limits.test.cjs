@@ -9,6 +9,7 @@ test('only an active Pro entitlement raises the queue ceiling to 100 MB', () => 
   assert.equal(maxUploadBytes(null, now), 50 * MB);
   assert.equal(maxUploadBytes({ plan: 'free' }, now), 50 * MB);
   assert.equal(maxUploadBytes({ plan: '50gb', expiresAt: new Date(now + 60000).toISOString() }, now), 100 * MB);
+  assert.equal(maxUploadBytes({ plan: '100gb', expiresAt: new Date(now + 60000).toISOString() }, now), 250 * MB);
   for (const expiresAt of [null, 'invalid', new Date(now - 1).toISOString(), new Date(now).toISOString()]) {
     assert.equal(maxUploadBytes({ plan: '50gb', expiresAt }, now), 50 * MB);
   }

@@ -5,7 +5,8 @@ export const API_BASE_URL = (
 export const ACCOUNT_BASE_URL = "https://myaccount.chefu.co.za";
 export const CHEFU_APP_ID = "cloudence";
 export const OAUTH_CLIENT_ID = "cloudence-mobile";
-export const OAUTH_REDIRECT_URI = "cloudence://sso-callback";
+export const OAUTH_REDIRECT_URI =
+  "https://myaccount.chefu.co.za/sso-callback";
 export const OAUTH_DISCOVERY = {
   authorizationEndpoint: `${API_BASE_URL}/oauth/authorize`,
   tokenEndpoint: `${API_BASE_URL}/oauth/token`,

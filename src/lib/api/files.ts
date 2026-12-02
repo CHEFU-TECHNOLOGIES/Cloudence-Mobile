@@ -28,7 +28,7 @@ export type CloudenceUsage = {
   other: UsageCategory;
   used: number;
   all: number;
-  plan?: "free" | "50gb";
+  plan?: "free" | "50gb" | "100gb";
   expiresAt?: string | null;
   productId?: string | null;
 };
@@ -125,7 +125,12 @@ export function parseCloudFile(value: unknown): CloudFile {
     owner: {
       id: requiredString(value.owner.id, "an owner id"),
       fullName: requiredString(value.owner.fullName, "an owner name"),
-      email: requiredString(value.owner.email, "an owner email"),
+      ...(value.owner.email === undefined
+        ? {}
+        : { email: requiredString(value.owner.email, "an owner email") }),
+      ...(typeof value.owner.avatar === "string" && value.owner.avatar.trim()
+        ? { avatar: value.owner.avatar.trim() }
+        : {}),
     },
     users,
     shareExpiresAt:
@@ -165,7 +170,7 @@ function parseUsage(value: unknown): CloudenceUsage {
   const expiresAt = value.expiresAt;
   const productId = value.productId;
   if (
-    (plan !== undefined && plan !== "free" && plan !== "50gb") ||
+    (plan !== undefined && plan !== "free" && plan !== "50gb" && plan !== "100gb") ||
     (expiresAt !== undefined &&
       expiresAt !== null &&
       typeof expiresAt !== "string") ||
@@ -183,7 +188,7 @@ function parseUsage(value: unknown): CloudenceUsage {
     other: parseUsageCategory(value.other, "other"),
     used: requiredNumber(value.used, "total used storage"),
     all: requiredNumber(value.all, "storage quota"),
-    plan: plan === "50gb" ? "50gb" : "free",
+    plan: plan === "50gb" || plan === "100gb" ? plan : "free",
     expiresAt: typeof expiresAt === "string" ? expiresAt : null,
     productId: typeof productId === "string" ? productId : null,
   };
@@ -329,6 +334,7 @@ export async function uploadFile(
   onProgress?: (progress: TransferProgress) => void,
   signal?: AbortSignal,
   folderId?: string | null,
+  versionOf?: string,
 ) {
   const file = new File(asset.uri);
   if (Platform.OS !== "web") {
@@ -340,6 +346,7 @@ export async function uploadFile(
       parameters: {
         ...(name?.trim() ? { name: name.trim() } : {}),
         ...(folderId ? { folderId } : {}),
+        ...(versionOf ? { versionOf } : {}),
       },
       signal,
       onProgress: ({ bytesSent, totalBytes }) =>
@@ -364,6 +371,7 @@ export async function uploadFile(
   body.append("file", file, asset.name);
   if (name?.trim()) body.append("name", name.trim());
   if (folderId) body.append("folderId", folderId);
+  if (versionOf) body.append("versionOf", versionOf);
 
   const response = await uploadWebFile(body, accessToken, onProgress, signal);
   return parseCloudFile(JSON.parse(response) as unknown);
@@ -375,9 +383,10 @@ export async function downloadFile(
   onProgress?: (progress: TransferProgress) => void,
   signal?: AbortSignal,
   userId?: string,
+  versionId?: string,
 ) {
   const downloadInfo = await apiRequest<unknown>(
-    `/cloudence/files/${encodeURIComponent(file.id)}/download?json=true`,
+    `/cloudence/files/${encodeURIComponent(file.id)}/download?json=true${versionId ? `&version=${encodeURIComponent(versionId)}` : ''}`,
     accessToken,
     { signal },
   );
@@ -415,7 +424,7 @@ export async function downloadFile(
   const localFile = await reuseOrDownloadFile(
     userId,
     {
-      id: file.id, name: fileName,
+      id: versionId ? `${file.id}_${versionId}` : file.id, name: fileName,
       sha256: typeof downloadInfo.sha256 === "string" ? downloadInfo.sha256 : undefined,
       size: typeof downloadInfo.size === "number" ? downloadInfo.size : undefined,
     },

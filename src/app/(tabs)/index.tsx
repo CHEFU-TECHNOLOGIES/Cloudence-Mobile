@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/cloudence/AppHeader";
+import FixedTabHeader from "../../components/cloudence/FixedTabHeader";
 import CategoryGrid from "../../components/cloudence/CategoryGrid";
 import EmptyState from "../../components/cloudence/EmptyState";
 import FileActionModal from "../../components/cloudence/FileActionModal";
@@ -19,7 +20,6 @@ import RecentFiles from "../../components/cloudence/RecentFiles";
 import BulkFileSelectionActions from "../../components/cloudence/BulkFileSelectionActions";
 import SearchBar from "../../components/cloudence/SearchBar";
 import StorageCard from "../../components/cloudence/StorageCard";
-import StorageHealthEntry from "../../components/cloudence/storage-health/StorageHealthEntry";
 import WorkspaceStatus from "../../components/cloudence/WorkspaceStatus";
 import DashboardSkeleton from "../../components/cloudence/skeletons/DashboardSkeleton";
 import StorageCardSkeleton from "../../components/cloudence/skeletons/StorageCardSkeleton";
@@ -29,6 +29,7 @@ import { useToast } from "../../components/cloudence/ToastProvider";
 import * as DocumentPicker from "expo-document-picker";
 import { theme } from "../../constants/theme";
 import { useCloudenceData } from "../../data/CloudenceDataProvider";
+import { maxUploadBytes } from "../../lib/uploads/uploadLimits";
 import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
 import { useFileSelection } from "../../hooks/useFileSelection";
 import { useBulkFileActions } from "../../hooks/useBulkFileActions";
@@ -97,7 +98,7 @@ export default function DashboardScreen() {
   const handleDelete = async (fileId: string) => {
     await remove(fileId);
     showToast({
-      title: "File deleted",
+      title: "File removed",
       message: "The file has been removed from your workspace.",
       variant: "success",
     });
@@ -137,7 +138,7 @@ export default function DashboardScreen() {
   const displayedRecentFiles = query.trim()
     ? filteredFiles.slice(0, 5)
     : recentFiles;
-  const selection = useFileSelection(displayedRecentFiles);
+  const selection = useFileSelection(displayedRecentFiles, "index");
   const bulkActions = useBulkFileActions({
     removeFile: remove,
     refreshListing: refresh,
@@ -149,11 +150,29 @@ export default function DashboardScreen() {
   };
   const totalUsedBytes = usage?.used ?? 0;
   const totalStorageBytes = usage?.all ?? 0;
+  const maxFileSizeBytes = maxUploadBytes(usage);
   const isInitialLoading = isLoading && files.length === 0 && !usage && !error;
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
       <StatusBar barStyle="dark-content" />
+
+      <FixedTabHeader
+        contentMaxWidth={layout.contentMaxWidth}
+        horizontalPadding={layout.horizontalPadding}
+        paddingTop={8}
+      >
+        <AppHeader
+          onUpload={() => setIsUploadModalVisible(true)}
+          onProfilePress={() => router.push("/profile")}
+        />
+        <WorkspaceStatus
+          error={error}
+          offline={isOffline}
+          onRetry={handleRefresh}
+        />
+        <SearchBar value={query} onChangeText={setQuery} />
+      </FixedTabHeader>
 
       <ScrollView
         style={styles.scroll}
@@ -164,6 +183,7 @@ export default function DashboardScreen() {
             maxWidth: layout.contentMaxWidth,
             alignSelf: "center",
             paddingHorizontal: layout.horizontalPadding,
+            paddingTop: 0,
             paddingBottom: selection.selectionMode ? 112 : 44,
           },
         ]}
@@ -178,20 +198,6 @@ export default function DashboardScreen() {
           />
         }
       >
-        <AppHeader
-          onUpload={() => setIsUploadModalVisible(true)}
-          onProfilePress={() => router.push("/profile")}
-        />
-
-        <WorkspaceStatus
-          error={error}
-          offline={isOffline}
-          onRetry={handleRefresh}
-        />
-
-        {/* Live Search */}
-        <SearchBar value={query} onChangeText={setQuery} />
-
         {isInitialLoading ? (
           <DashboardSkeleton />
         ) : (
@@ -205,11 +211,11 @@ export default function DashboardScreen() {
                 <StorageCard
                   usedBytes={totalUsedBytes}
                   totalBytes={totalStorageBytes}
+                  maxFileSizeBytes={maxFileSizeBytes}
                 />
               ) : isLoading ? (
                 <StorageCardSkeleton />
               ) : null}
-              <StorageHealthEntry />
             </View>
 
             {/* Categories Grid */}

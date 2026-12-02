@@ -4,8 +4,11 @@ import { router, Stack, useSegments } from "expo-router";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider, useSession } from "../auth/SessionContext";
+import { AppLockProvider, useAppLock } from "../auth/AppLockContext";
+import { shouldGateAuthenticatedContent } from "../auth/appLockPolicy";
 import { CloudenceDataProvider } from "../data/CloudenceDataProvider";
 import CenteredPageSkeleton from "../components/cloudence/skeletons/CenteredPageSkeleton";
+import AppLockGate from "../components/cloudence/AppLockGate";
 import { ToastProvider, useToast } from "../components/cloudence/ToastProvider";
 import DocumentScanner from "../components/DocumentScanner";
 import {
@@ -15,6 +18,10 @@ import {
 import WorkspaceNotificationMonitor from "../components/cloudence/WorkspaceNotificationMonitor";
 import PushNotificationBootstrap from "../components/cloudence/PushNotificationBootstrap";
 import { SubscriptionPromotionProvider } from "../components/cloudence/subscription/SubscriptionPromotionProvider";
+import {
+  FileSelectionVisibilityProvider,
+  useFileSelectionVisibility,
+} from "../components/cloudence/FileSelectionVisibilityContext";
 
 if (!__DEV__) {
   Sentry.init({
@@ -35,16 +42,41 @@ function AppNavigator() {
 
   return (
     <FileUploadQueueProvider key={status}>
-      <AuthenticatedNavigator />
+      <FileSelectionVisibilityProvider>
+        <AuthenticatedNavigator />
+      </FileSelectionVisibilityProvider>
     </FileUploadQueueProvider>
   );
 }
 
 function AuthenticatedNavigator() {
   const { status } = useSession();
+  const appLock = useAppLock();
   const segments = useSegments();
+  const { selectionByScreen } = useFileSelectionVisibility();
   const { addAssetsToQueue, requestFilesUpload } = useFileUploadQueue();
   const { showToast } = useToast();
+
+  if (
+    shouldGateAuthenticatedContent(
+      status,
+      appLock.settingsStatus,
+      appLock.enabled,
+      appLock.locked,
+      segments[0] === "sso-callback",
+    )
+  ) {
+    return (
+      <AppLockGate
+        loading={appLock.settingsStatus === "loading"}
+        settingsError={appLock.settingsError}
+        lastError={appLock.lastError}
+        busy={appLock.isAuthenticating}
+        onRetry={() => void appLock.retrySettings()}
+        onUnlock={() => void appLock.unlock()}
+      />
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -66,7 +98,11 @@ function AuthenticatedNavigator() {
         </Stack.Protected>
       </Stack>
       <DocumentScanner
-        visible={status === "authenticated" && segments[0] === "(tabs)"}
+        visible={
+          status === "authenticated" &&
+          segments[0] === "(tabs)" &&
+          !selectionByScreen[segments[1] ?? ""]
+        }
         onScanned={(asset) => {
           addAssetsToQueue([asset]);
           requestFilesUpload();
@@ -93,15 +129,17 @@ function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <CloudenceDataProvider>
-          <ToastProvider>
-            <WorkspaceNotificationMonitor />
-            <PushNotificationBootstrap />
-            <SubscriptionPromotionProvider>
-              <AppNavigator />
-            </SubscriptionPromotionProvider>
-          </ToastProvider>
-        </CloudenceDataProvider>
+        <AppLockProvider>
+          <CloudenceDataProvider>
+            <ToastProvider>
+              <WorkspaceNotificationMonitor />
+              <PushNotificationBootstrap />
+              <SubscriptionPromotionProvider>
+                <AppNavigator />
+              </SubscriptionPromotionProvider>
+            </ToastProvider>
+          </CloudenceDataProvider>
+        </AppLockProvider>
       </SessionProvider>
     </SafeAreaProvider>
   );

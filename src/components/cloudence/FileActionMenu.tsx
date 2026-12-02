@@ -30,6 +30,12 @@ export default function FileActionMenu({ canShare, onSelect, onDownload }: Props
         onPress={() => onSelect("details")}
       />
       {canShare && (
+        <ActionRow label="Version history" icon={<Info size={18} color="#2563EB" />} iconBackground="#EFF6FF" onPress={() => onSelect('versions')} />
+      )}
+      {canShare && (
+        <ActionRow label="Protected link · Pro Plus" icon={<Share2 size={18} color="#7C3AED" />} iconBackground="#F5F3FF" onPress={() => onSelect('links')} />
+      )}
+      {canShare && (
         <ActionRow
           label="Share with others"
           icon={<Share2 size={18} color="#7C3AED" />}

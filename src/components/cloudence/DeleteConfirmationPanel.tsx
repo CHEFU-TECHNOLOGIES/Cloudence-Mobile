@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "../../constants/theme";
+import { useCloudenceData } from '../../data/CloudenceDataProvider';
+import { currentStoragePlan } from '../../lib/subscriptions/plans';
 
 type Props = {
     fileName: string;
@@ -14,6 +16,9 @@ export default function DeleteConfirmationPanel({
     onCancel,
     onConfirm,
 }: Props) {
+    const { usage } = useCloudenceData();
+    const plan = usage ? currentStoragePlan(usage).id : 'free';
+    const days = !sharedFile ? plan === '100gb' ? 30 : plan === '50gb' ? 7 : 0 : 0;
     return (
         <View style={styles.container}>
             <Text style={styles.title}>
@@ -22,14 +27,14 @@ export default function DeleteConfirmationPanel({
             <Text style={styles.description}>
                 {sharedFile
                     ? "This file will be removed. The owner must reshare it to restore access."
-                    : "This will permanently remove the file from your workspace."}
+                    : days ? `You can restore this file for ${days} days from Deleted files. It continues to use storage until permanently deleted.` : "This will permanently remove the file from your workspace."}
             </Text>
 
             <View style={styles.warning}>
                 <Text style={styles.warningTitle}>
                     {sharedFile
                         ? "The owner must share it with you again to restore access"
-                        : "This action cannot be undone"}
+                        : days ? 'Sharing access will be removed' : "This action cannot be undone"}
                 </Text>
                 <Text numberOfLines={3} style={styles.fileName}>
                     {fileName}
@@ -52,7 +57,7 @@ export default function DeleteConfirmationPanel({
                     accessibilityLabel={
                         sharedFile
                             ? `Remove ${fileName} from my files`
-                            : `Permanently delete ${fileName}`
+                            : days ? `Move ${fileName} to deleted files` : `Permanently delete ${fileName}`
                     }
                     onPress={onConfirm}
                     style={({ pressed }) => [
@@ -63,7 +68,7 @@ export default function DeleteConfirmationPanel({
                     <Text style={styles.deleteText}>
                         {sharedFile
                             ? "Remove from my files"
-                            : "Delete permanently"}
+                            : days ? 'Move to deleted files' : "Delete permanently"}
                     </Text>
                 </Pressable>
             </View>

@@ -4,7 +4,7 @@ const createLoader = require('./load-app-module.cjs');
 
 function fixture() {
   let queries = 0, statuses = 0, connections = 0, fail = false;
-  let price = 'R69.99';
+  let price = 'R39.99';
   const load = createLoader({
     'expo-iap': {
       ErrorCode: { NotPrepared: 'not-prepared', ServiceDisconnected: 'service-disconnected', ConnectionClosed: 'connection-closed' },
@@ -37,7 +37,7 @@ test('checkout refreshes prices and offers despite a fresh displayed cache', asy
   const old = await f.api.getCachedPlayProducts('a', f.reconnect);
   f.price = 'R79.99';
   const latest = await f.api.getCachedPlayProducts('a', f.reconnect, true);
-  assert.equal(old[0].displayPrice, 'R69.99');
+  assert.equal(old[0].displayPrice, 'R39.99');
   assert.equal(latest[0].displayPrice, 'R79.99');
   assert.equal(f.queries, 2);
 });

@@ -39,17 +39,17 @@ export function useBulkFileActions({
     const refreshed = await refreshListing();
     if (failures.length) {
       showToast({
-        title: deleted ? "Some files were deleted" : "Files could not be deleted",
-        message: `${deleted} deleted; ${failures.length} failed.${refreshed ? "" : " The list could not refresh."}`,
+        title: deleted ? "Some files were removed" : "Files could not be removed",
+        message: `${deleted} removed; ${failures.length} failed.${refreshed ? "" : " The list could not refresh."}`,
         variant: "error",
       });
       return;
     }
     showToast({
-      title: "Files deleted",
+      title: "Files removed",
       message: refreshed
-        ? `${deleted} ${deleted === 1 ? "file was" : "files were"} deleted.`
-        : "The files were deleted, but the list could not refresh.",
+        ? `${deleted} ${deleted === 1 ? "file was" : "files were"} removed. Shared files were removed only from your account.`
+        : "The files were removed, but the list could not refresh.",
       variant: refreshed ? "success" : "error",
     });
   };

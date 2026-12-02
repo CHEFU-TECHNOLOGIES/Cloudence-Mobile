@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -18,19 +18,16 @@ type Props = {
   onCreate: (name: string) => Promise<void>;
 };
 
-export default function FolderNameModal({ visible, onClose, onCreate }: Props) {
+export default function FolderNameModal(props: Props) {
+  return props.visible ? <FolderNameDialog {...props} /> : null;
+}
+
+function FolderNameDialog({ visible, onClose, onCreate }: Props) {
   const { width, height } = useWindowDimensions();
   const { showToast } = useToast();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (visible) {
-      setName("");
-      setError(null);
-    }
-  }, [visible]);
 
   const handleCreate = async () => {
     if (saving) return;

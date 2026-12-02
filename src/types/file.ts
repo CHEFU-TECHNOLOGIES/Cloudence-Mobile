@@ -20,7 +20,7 @@ export type CloudFile = {
   owner: {
     id: string;
     fullName: string;
-    email: string;
+    email?: string;
     avatar?: string;
   };
   users: string[];
@@ -43,4 +43,4 @@ export type SortType =
   | "size-desc"
   | "size-asc";
 
-export type ActionModalType = "rename" | "details" | "share" | "download" | "delete" | null;
+export type ActionModalType = "rename" | "details" | "share" | "download" | "delete" | "versions" | "links" | null;

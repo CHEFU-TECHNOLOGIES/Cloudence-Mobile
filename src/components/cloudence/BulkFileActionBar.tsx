@@ -36,12 +36,12 @@ export default function BulkFileActionBar({
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Delete selected files"
+          accessibilityLabel="Delete owned files or remove shared files from my files"
           onPress={onDelete}
           style={styles.deleteButton}
         >
           <Trash2 size={15} color={theme.colors.error} />
-          <Text style={styles.deleteText}>Delete</Text>
+          <Text style={styles.deleteText}>Remove</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

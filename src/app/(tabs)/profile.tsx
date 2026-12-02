@@ -12,6 +12,7 @@ import Constants from "expo-constants";
 
 import { useSession } from "../../auth/SessionContext";
 import ProfileIdentityCard from "../../components/cloudence/profile/ProfileIdentityCard";
+import FixedTabHeader from "../../components/cloudence/FixedTabHeader";
 import ProfileSettingsSection from "../../components/cloudence/profile/ProfileSettingsSection";
 import StorageBreakdownCard from "../../components/cloudence/profile/StorageBreakdownCard";
 import AccountStorageSkeleton from "../../components/cloudence/skeletons/AccountStorageSkeleton";
@@ -23,6 +24,7 @@ import { useResponsiveLayout } from "../../hooks/useResponsiveLayout";
 import ConfirmDialog from "../../components/cloudence/ConfirmDialog";
 import { useToast } from "../../components/cloudence/ToastProvider";
 import CloudenceSubscriptionCard from "../../components/cloudence/profile/CloudenceSubscriptionCard";
+import LibraryTools from "../../components/cloudence/library/LibraryTools";
 
 export default function ProfileScreen() {
     const layout = useResponsiveLayout();
@@ -79,6 +81,22 @@ export default function ProfileScreen() {
         <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
             <StatusBar barStyle="dark-content" />
 
+            <FixedTabHeader
+                contentMaxWidth={layout.contentMaxWidth}
+                horizontalPadding={layout.horizontalPadding}
+                paddingTop={10}
+            >
+                <Text style={styles.title}>Account & Workspace</Text>
+                <Text style={styles.subtitle}>
+                    Manage your personal profile, storage quota, and security.
+                </Text>
+                <WorkspaceStatus
+                    error={error}
+                    offline={isOffline}
+                    onRetry={handleRefresh}
+                />
+            </FixedTabHeader>
+
             <ScrollView
                 style={styles.scroll}
                 contentContainerStyle={[
@@ -88,6 +106,7 @@ export default function ProfileScreen() {
                         maxWidth: layout.contentMaxWidth,
                         alignSelf: "center",
                         paddingHorizontal: layout.horizontalPadding,
+                        paddingTop: 0,
                     },
                 ]}
                 showsVerticalScrollIndicator={false}
@@ -100,17 +119,6 @@ export default function ProfileScreen() {
                     />
                 }
             >
-                <Text style={styles.title}>Account & Workspace</Text>
-                <Text style={styles.subtitle}>
-                    Manage your personal profile, storage quota, and security.
-                </Text>
-
-                <WorkspaceStatus
-                    error={error}
-                    offline={isOffline}
-                    onRetry={handleRefresh}
-                />
-
                 <ProfileIdentityCard user={user} />
                 {usage || isLoading ? (
                     <Text accessibilityRole="header" style={styles.sectionTitle}>Storage &amp; Plan</Text>
@@ -128,6 +136,7 @@ export default function ProfileScreen() {
                 ) : isLoading ? (
                     <AccountStorageSkeleton />
                 ) : null}
+                <LibraryTools />
                 <ProfileSettingsSection
                     onSharedAccessPress={() => router.push("/shared-access")}
                     onNotificationsPress={() =>

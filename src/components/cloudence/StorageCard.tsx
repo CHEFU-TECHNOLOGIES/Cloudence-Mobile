@@ -13,11 +13,13 @@ import { convertFileSize } from "../../utils/fileUtils";
 type Props = {
     usedBytes?: number;
     totalBytes?: number;
+    maxFileSizeBytes: number;
 };
 
 export default function StorageChartCard({
     usedBytes = 598.5 * 1024 * 1024,
     totalBytes = 2 * 1024 * 1024 * 1024,
+    maxFileSizeBytes,
 }: Props) {
     const { width: screenWidth } = useWindowDimensions();
     const percentage =
@@ -137,7 +139,7 @@ export default function StorageChartCard({
                     <View style={styles.featureBadge}>
                         <ShieldCheck size={12} color="#FFFFFF" />
                         <Text style={styles.featureText}>
-                            Max 50MB per file
+                            Max {Math.round(maxFileSizeBytes / 1024 ** 2)} MB per file
                         </Text>
                     </View>
 

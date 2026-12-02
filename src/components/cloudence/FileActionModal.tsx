@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useSession } from "../../auth/SessionContext";
 import {
   Pressable,
+  ScrollView,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -22,6 +23,8 @@ import DeleteConfirmationPanel from "./DeleteConfirmationPanel";
 import FileActionMenu from "./FileActionMenu";
 import FileRenamePanel from "./FileRenamePanel";
 import FileDetailsPanel from "./FileDetailsPanel";
+import VersionsPanel from './library/VersionsPanel';
+import ProtectedLinksPanel from './library/ProtectedLinksPanel';
 
 type Props = {
   visible: boolean;
@@ -56,7 +59,7 @@ function FileActionSheetContent({
   const [selectedAction, setActiveAction] = useState<ActionModalType>(
     initialAction ?? null,
   );
-  const activeAction = selectedAction === "share" && !canShare ? null : selectedAction;
+  const activeAction = ['share', 'versions', 'links'].includes(selectedAction || '') && !canShare ? null : selectedAction;
   const { width, height } = useWindowDimensions();
   const { showToast } = useToast();
 
@@ -140,6 +143,8 @@ function FileActionSheetContent({
       {activeAction === "share" && (
         <FileSharePanel file={file} onClose={onClose} onShare={onShare} />
       )}
+      {activeAction === 'versions' && <VersionsPanel file={file} onBack={() => setActiveAction(null)} />}
+      {activeAction === 'links' && <ScrollView keyboardShouldPersistTaps="handled"><Pressable onPress={() => setActiveAction(null)}><Text style={styles.fileName}>Back</Text></Pressable><ProtectedLinksPanel fileId={file.id} /></ScrollView>}
       {activeAction === "delete" && (
         <DeleteConfirmationPanel
           fileName={file.name}

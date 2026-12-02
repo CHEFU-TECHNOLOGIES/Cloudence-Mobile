@@ -130,6 +130,12 @@ export async function writeMetadataCache(
   );
 }
 
+/** Invalidate rows after a mutation without deleting the encrypted database/key. */
+export async function invalidateUserMetadataCache(userId: string) {
+  const database = await getAccountCache(userId);
+  await database.runAsync('DELETE FROM metadata_cache');
+}
+
 export async function clearUserMetadataCache(userId: string) {
   const accountHash = await Crypto.digestStringAsync(
     Crypto.CryptoDigestAlgorithm.SHA256,

@@ -1,34 +1,35 @@
 import React, { useState } from "react";
 import {
-    Text,
-    Image,
-    TouchableOpacity,
-    ActivityIndicator,
     Alert,
-    StyleSheet,
     ScrollView,
-    useColorScheme,
+    Text,
+    View,
 } from "react-native";
+import { ShieldCheck, Sparkles } from "lucide-react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { theme } from "../constants/theme";
 import {
     getBackgroundRemovalUnsupportedReason,
     removeImageBackground,
     type ProcessedBackgroundImage,
 } from "../utils/removeBackground";
+import BackgroundRemovalImageCard from "./background-remover/BackgroundRemovalImageCard";
+import BackgroundRemovalResultCard from "./background-remover/BackgroundRemovalResultCard";
+import { backgroundRemoverStyles as styles } from "./background-remover/BackgroundRemover.styles";
 
 export type BackgroundRemovalSaveResult = "uploaded" | "duplicate";
 
 interface Props {
     onSave: (file: ProcessedBackgroundImage) => Promise<BackgroundRemovalSaveResult>;
+    onComplete: (result: BackgroundRemovalSaveResult) => void;
 }
 
-export default function BackgroundRemover({ onSave }: Props) {
+export default function BackgroundRemover({ onSave, onComplete }: Props) {
     const [originalUri, setOriginalUri] = useState<string | null>(null);
     const [result, setResult] = useState<ProcessedBackgroundImage | null>(null);
     const [processing, setProcessing] = useState(false);
     const [saving, setSaving] = useState(false);
 
-    const dark = useColorScheme() === "dark";
     const busy = processing || saving;
     const unsupportedReason = getBackgroundRemovalUnsupportedReason();
 
@@ -60,14 +61,29 @@ export default function BackgroundRemover({ onSave }: Props) {
             const output = await removeImageBackground(originalUri);
             setResult(output);
         } catch (error: unknown) {
-            console.error("Background removal failed:", error);
-
             const errorCode =
                 error instanceof Error &&
                 "code" in error &&
                 typeof error.code === "string"
                     ? error.code
                     : null;
+            const errorMessage =
+                error instanceof Error ? error.message.toLowerCase() : "";
+            const isSegmentationModulePending =
+                errorCode === "SEGMENTATION_FAILED" &&
+                errorMessage.includes(
+                    "waiting for the subject segmentation optional module to be downloaded",
+                );
+
+            if (isSegmentationModulePending) {
+                Alert.alert(
+                    "Preparing background removal",
+                    "The on-device model is still downloading through Google Play services. Keep your device online and try again in a moment.",
+                );
+                return;
+            }
+
+            console.error("Background removal failed:", error);
             Alert.alert(
                 "Background removal",
                 errorCode === "NO_SUBJECT_FOUND"
@@ -83,17 +99,12 @@ export default function BackgroundRemover({ onSave }: Props) {
     };
 
     const handleSave = async () => {
-        if (!result || !onSave || busy) return;
+        if (!result || busy) return;
 
+        let saveResult: BackgroundRemovalSaveResult;
         try {
             setSaving(true);
-            const saveResult = await onSave(result);
-            Alert.alert(
-                saveResult === "duplicate" ? "Already uploaded" : "Success",
-                saveResult === "duplicate"
-                    ? "An identical image is already in your Cloudence storage."
-                    : "The transparent PNG was uploaded to Cloudence.",
-            );
+            saveResult = await onSave(result);
         } catch (error: unknown) {
             Alert.alert(
                 "Unable to upload image",
@@ -101,165 +112,60 @@ export default function BackgroundRemover({ onSave }: Props) {
                     ? error.message
                     : "Please try again.",
             );
+            return;
         } finally {
             setSaving(false);
         }
+
+        onComplete(saveResult);
     };
 
     return (
         <ScrollView
-            style={[
-                styles.container,
-                { backgroundColor: dark ? "#121212" : "#FFFFFF" },
-            ]}
+            style={styles.container}
             contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
         >
-            <Text
-                style={[styles.title, { color: dark ? "#FFFFFF" : "#111827" }]}
-            >
-                Remove Background
-            </Text>
-
-            <Text style={styles.description}>
-                Separate people and objects from their backgrounds.
-            </Text>
+            <View style={styles.intro}>
+                <View style={styles.introIcon}>
+                    <Sparkles size={20} color={theme.colors.brand} />
+                </View>
+                <Text style={styles.title}>Remove image backgrounds</Text>
+                <Text style={styles.description}>
+                    Create a clean, transparent cutout from any photo.
+                </Text>
+            </View>
 
             {unsupportedReason ? (
-                <Text style={styles.unsupported}>{unsupportedReason}</Text>
+                <View style={styles.unsupportedCard}>
+                    <Text style={styles.unsupported}>{unsupportedReason}</Text>
+                </View>
             ) : null}
 
-            <TouchableOpacity
-                style={[styles.button, unsupportedReason && styles.disabled]}
-                onPress={selectImage}
-                disabled={busy || Boolean(unsupportedReason)}
-            >
-                <Text style={styles.buttonText}>
-                    {originalUri ? "Change Image" : "Choose Image"}
-                </Text>
-            </TouchableOpacity>
-
-            {originalUri && (
-                <>
-                    <Text style={styles.label}>Original image</Text>
-
-                    <Image
-                        source={{ uri: originalUri }}
-                        style={styles.preview}
-                        resizeMode="contain"
-                    />
-
-                    <TouchableOpacity
-                        style={[styles.button, busy && styles.disabled]}
-                        onPress={handleRemoveBackground}
-                        disabled={busy || Boolean(unsupportedReason)}
-                    >
-                        {processing ? (
-                            <ActivityIndicator color="#FFFFFF" />
-                        ) : (
-                            <Text style={styles.buttonText}>
-                                Remove Background
-                            </Text>
-                        )}
-                    </TouchableOpacity>
-                </>
-            )}
+            <BackgroundRemovalImageCard
+                imageUri={originalUri}
+                busy={busy}
+                processing={processing}
+                unsupported={Boolean(unsupportedReason)}
+                onChooseImage={() => void selectImage()}
+                onRemoveBackground={() => void handleRemoveBackground()}
+            />
 
             {result && (
-                <>
-                    <Text style={styles.label}>Processed image</Text>
-
-                    <Image
-                        source={{ uri: result.uri }}
-                        style={styles.preview}
-                        resizeMode="contain"
-                    />
-
-                    <Text style={styles.description}>
-                        PNG · {result.width} × {result.height}
-                    </Text>
-
-                    <TouchableOpacity
-                        style={[styles.saveButton, busy && styles.disabled]}
-                        onPress={handleSave}
-                        disabled={busy}
-                    >
-                        {saving ? (
-                            <ActivityIndicator color="#FFFFFF" />
-                        ) : (
-                            <Text style={styles.buttonText}>
-                                Upload to Cloudence
-                            </Text>
-                        )}
-                    </TouchableOpacity>
-                </>
+                <BackgroundRemovalResultCard
+                    result={result}
+                    saving={saving}
+                    onSave={() => void handleSave()}
+                />
             )}
 
-            <Text style={styles.footer}>
-                Images are processed locally on your device.
-            </Text>
+            <View style={styles.privacyNote}>
+                <ShieldCheck size={15} color={theme.colors.brand} />
+                <Text style={styles.privacyText}>
+                    Processed on your device. Nothing is uploaded until you choose
+                    to save it.
+                </Text>
+            </View>
         </ScrollView>
     );
 }
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    content: {
-        padding: 20,
-        gap: 16,
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: "700",
-    },
-    description: {
-        fontSize: 14,
-        color: "#9CA3AF",
-    },
-    label: {
-        color: "#9CA3AF",
-        fontSize: 14,
-        fontWeight: "600",
-    },
-    preview: {
-        width: "100%",
-        height: 300,
-        backgroundColor: "#D1D5DB",
-        borderRadius: 12,
-    },
-    button: {
-        backgroundColor: "#2563EB",
-        padding: 16,
-        borderRadius: 12,
-        alignItems: "center",
-    },
-    saveButton: {
-        backgroundColor: "#16A34A",
-        padding: 16,
-        borderRadius: 12,
-        alignItems: "center",
-    },
-    buttonText: {
-        color: "#FFFFFF",
-        fontWeight: "600",
-        fontSize: 16,
-    },
-    disabled: {
-        opacity: 0.6,
-    },
-    unsupported: {
-        color: "#B45309",
-        fontSize: 13,
-        lineHeight: 19,
-        padding: 12,
-        borderRadius: 10,
-        backgroundColor: "#FEF3C7",
-    },
-    footer: {
-        fontSize: 12,
-        textAlign: "center",
-        color: "#9CA3AF",
-        marginTop: 8,
-    },
-});

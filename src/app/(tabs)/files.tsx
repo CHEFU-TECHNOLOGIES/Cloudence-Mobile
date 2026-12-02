@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, RefreshControl, StatusBar, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/cloudence/AppHeader";
+import FixedTabHeader from "../../components/cloudence/FixedTabHeader";
 import SearchBar from "../../components/cloudence/SearchBar";
 import FileCategoryFilters from "../../components/cloudence/FileCategoryFilters";
 import FileListControls from "../../components/cloudence/FileListControls";
@@ -32,6 +33,7 @@ import { useFolderCreation } from "../../hooks/useFolderCreation";
 import * as DocumentPicker from "expo-document-picker";
 import { filesScreenStyles as styles } from "../../components/cloudence/FilesScreen.styles";
 import { useFileUploadQueue } from "../../components/cloudence/FileUploadQueueContext";
+import { useFileSelectionVisibility } from "../../components/cloudence/FileSelectionVisibilityContext";
 
 const filterCategories = ["All", "Documents", "Images", "Media", "Others"];
 
@@ -39,6 +41,7 @@ export default function FilesScreen() {
   const layout = useResponsiveLayout();
   const { defaultFileView } = useWorkspacePreferences();
   const { showToast } = useToast();
+  const { setSelectionActive } = useFileSelectionVisibility();
   const {
     filesUploadRequested,
     clearFilesUploadRequest,
@@ -127,6 +130,10 @@ export default function FilesScreen() {
     selectedFileIds.includes(file.id),
   );
   const selectionMode = selectedFileIds.length > 0;
+  useEffect(() => {
+    setSelectionActive("files", selectionMode);
+    return () => setSelectionActive("files", false);
+  }, [selectionMode, setSelectionActive]);
   const screenLoading = activeSection ? sectionListing.isLoading : isLoading;
   const screenError = activeSection ? sectionListing.error : error;
   const handleRefresh = async () => {
@@ -233,7 +240,7 @@ export default function FilesScreen() {
     await remove(fileId);
     if (!(await refreshSectionAfterAction())) return;
     showToast({
-      title: "File deleted",
+      title: "File removed",
       message: "The file has been removed from your workspace.",
       variant: "success",
     });
@@ -301,6 +308,34 @@ export default function FilesScreen() {
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
       <StatusBar barStyle="dark-content" />
 
+      <FixedTabHeader
+        contentMaxWidth={layout.contentMaxWidth}
+        horizontalPadding={layout.horizontalPadding}
+        paddingTop={10}
+      >
+        <AppHeader onUpload={() => setIsUploadModalVisible(true)} />
+        <Text style={styles.title}>
+          {activeFolderId
+            ? (sectionListing.listing.folders.find(
+                (folder) => folder.id === activeFolderId,
+              )?.name ?? selectedCategory)
+            : selectedCategory === "All"
+              ? "All Files"
+              : selectedCategory}
+        </Text>
+        <Text style={styles.subtitle}>
+          Manage, share, and preview files in your Cloudence vault.
+        </Text>
+        <WorkspaceStatus
+          error={screenError}
+          offline={isOffline}
+          onRetry={handleRefresh}
+        />
+        <View style={styles.searchSection}>
+          <SearchBar value={query} onChangeText={setQuery} />
+        </View>
+      </FixedTabHeader>
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -310,6 +345,7 @@ export default function FilesScreen() {
             maxWidth: layout.contentMaxWidth,
             alignSelf: "center",
             paddingHorizontal: layout.horizontalPadding,
+            paddingTop: 0,
             paddingBottom: selectionMode ? 112 : 36,
           },
         ]}
@@ -326,33 +362,6 @@ export default function FilesScreen() {
           />
         }
       >
-        <AppHeader onUpload={() => setIsUploadModalVisible(true)} />
-
-        {/* Title & Subtitle */}
-        <Text style={styles.title}>
-          {activeFolderId
-            ? (sectionListing.listing.folders.find(
-                (folder) => folder.id === activeFolderId,
-              )?.name ?? selectedCategory)
-            : selectedCategory === "All"
-              ? "All Files"
-              : selectedCategory}
-        </Text>
-        <Text style={styles.subtitle}>
-          Manage, share, and preview files in your Cloudence vault.
-        </Text>
-
-        <WorkspaceStatus
-          error={screenError}
-          offline={isOffline}
-          onRetry={handleRefresh}
-        />
-
-        {/* Live Search */}
-        <View style={styles.searchSection}>
-          <SearchBar value={query} onChangeText={setQuery} />
-        </View>
-
         <FileCategoryFilters
           files={files}
           selectedCategory={selectedCategory}

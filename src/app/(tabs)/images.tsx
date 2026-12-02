@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowDownUp } from "lucide-react-native";
 
 import AppHeader from "../../components/cloudence/AppHeader";
+import FixedTabHeader from "../../components/cloudence/FixedTabHeader";
 import SearchBar from "../../components/cloudence/SearchBar";
 import FileCard from "../../components/cloudence/FileCard";
 import FileRow from "../../components/cloudence/FileRow";
@@ -82,7 +83,7 @@ export default function ImagesScreen() {
     return imageFiles.reduce((acc, f) => acc + f.size, 0);
   }, [imageFiles]);
   const isInitialLoading = isLoading && files.length === 0 && !error;
-  const selection = useFileSelection(imageFiles);
+  const selection = useFileSelection(imageFiles, "images");
   const bulkActions = useBulkFileActions({
     removeFile: remove,
     refreshListing: refresh,
@@ -102,7 +103,7 @@ export default function ImagesScreen() {
   const handleDelete = async (fileId: string) => {
     await remove(fileId);
     showToast({
-      title: "Image deleted",
+      title: "Image removed",
       message: "The image file was removed.",
       variant: "success",
     });
@@ -137,6 +138,26 @@ export default function ImagesScreen() {
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
       <StatusBar barStyle="dark-content" />
 
+      <FixedTabHeader
+        contentMaxWidth={layout.contentMaxWidth}
+        horizontalPadding={layout.horizontalPadding}
+        paddingTop={10}
+      >
+        <AppHeader onUpload={() => setIsUploadModalVisible(true)} />
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>Images & Vectors</Text>
+          <BackgroundRemoverTool />
+        </View>
+        <WorkspaceStatus
+          error={error}
+          offline={isOffline}
+          onRetry={handleRefresh}
+        />
+        <View style={styles.searchSection}>
+          <SearchBar value={query} onChangeText={setQuery} />
+        </View>
+      </FixedTabHeader>
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -146,6 +167,7 @@ export default function ImagesScreen() {
             maxWidth: layout.contentMaxWidth,
             alignSelf: "center",
             paddingHorizontal: layout.horizontalPadding,
+            paddingTop: 0,
             paddingBottom: selection.selectionMode ? 112 : 36,
           },
         ]}
@@ -160,22 +182,6 @@ export default function ImagesScreen() {
           />
         }
       >
-        <AppHeader onUpload={() => setIsUploadModalVisible(true)} />
-
-        <Text style={styles.title}>Images & Vectors</Text>
-
-        <BackgroundRemoverTool />
-
-        <WorkspaceStatus
-          error={error}
-          offline={isOffline}
-          onRetry={handleRefresh}
-        />
-
-        <View style={styles.searchSection}>
-          <SearchBar value={query} onChangeText={setQuery} />
-        </View>
-
         {/* Controls */}
         <View style={styles.controlBar}>
           <View>
@@ -312,6 +318,11 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: theme.colors.text,
     letterSpacing: -0.7,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginTop: 4,
   },
 

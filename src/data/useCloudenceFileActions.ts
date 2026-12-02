@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import {
   deleteFile as deleteFileRequest,
+  leaveSharedFile,
   downloadFile as downloadFileRequest,
   renameFile as renameFileRequest,
   TransferProgress,
@@ -9,6 +10,7 @@ import {
   uploadFile as uploadFileRequest,
 } from "../lib/api/files";
 import { CloudFile } from "../types/file";
+import { clearAccountCaches } from "../lib/cache/clearAccountCaches";
 
 type CloudenceFileActionsOptions = {
   userId: string | null;
@@ -153,7 +155,30 @@ export function useCloudenceFileActions({
 
       try {
         const accessToken = await getAccessToken();
-        await deleteFileRequest(accessToken, fileId);
+        if (previousFile.owner.id === userId) {
+          await deleteFileRequest(accessToken, fileId);
+        } else {
+          await leaveSharedFile(accessToken, fileId);
+        }
+      } catch (mutationError) {
+        const currentAfterFailure = getFiles();
+        if (originalIndex >= 0 && !currentAfterFailure.some((file) => file.id === fileId)) {
+          setFiles(insertAt(currentAfterFailure, previousFile, originalIndex));
+        }
+        const recentAfterFailure = getRecentFiles();
+        if (previousRecent && !recentAfterFailure.some((file) => file.id === fileId)) {
+          setRecentFiles(insertAt(recentAfterFailure, previousRecent, recentIndex));
+        }
+        throw mutationError;
+      }
+
+      // Access has been removed. Cache failures must never restore the file in the UI.
+      try {
+        if (previousFile.owner.id !== userId) {
+          // Also invalidates in-flight requests and all section snapshots. Older downloads
+          // use content-hash filenames, so clear account media to include every version.
+          await clearAccountCaches(userId);
+        }
         const cacheError = await persistFiles(userId, getFiles());
         if (cacheError) {
           setError(
@@ -161,26 +186,10 @@ export function useCloudenceFileActions({
           );
         }
         invalidateUsage();
-        if (refreshAfter) void refreshData(false);
-      } catch (mutationError) {
-        const currentAfterFailure = getFiles();
-        if (
-          originalIndex >= 0 &&
-          !currentAfterFailure.some((file) => file.id === fileId)
-        ) {
-          setFiles(insertAt(currentAfterFailure, previousFile, originalIndex));
-        }
-        const recentAfterFailure = getRecentFiles();
-        if (
-          previousRecent &&
-          !recentAfterFailure.some((file) => file.id === fileId)
-        ) {
-          setRecentFiles(
-            insertAt(recentAfterFailure, previousRecent, recentIndex),
-          );
-        }
-        throw mutationError;
+      } catch {
+        setError("The file was removed, but the app could not finish clearing its cache. Please reconnect and refresh.");
       }
+      if (refreshAfter) void refreshData(true);
     },
     [
       getAccessToken,

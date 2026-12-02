@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowDownUp } from "lucide-react-native";
 
 import AppHeader from "../../components/cloudence/AppHeader";
+import FixedTabHeader from "../../components/cloudence/FixedTabHeader";
 import SearchBar from "../../components/cloudence/SearchBar";
 import FileCard from "../../components/cloudence/FileCard";
 import FileRow from "../../components/cloudence/FileRow";
@@ -81,7 +82,7 @@ export default function MediaScreen() {
     return mediaFiles.reduce((acc, f) => acc + f.size, 0);
   }, [mediaFiles]);
   const isInitialLoading = isLoading && files.length === 0 && !error;
-  const selection = useFileSelection(mediaFiles);
+  const selection = useFileSelection(mediaFiles, "media");
   const bulkActions = useBulkFileActions({
     removeFile: remove,
     refreshListing: refresh,
@@ -101,7 +102,7 @@ export default function MediaScreen() {
   const handleDelete = async (fileId: string) => {
     await remove(fileId);
     showToast({
-      title: "Media deleted",
+      title: "Media removed",
       message: "The media file was removed.",
       variant: "success",
     });
@@ -136,6 +137,26 @@ export default function MediaScreen() {
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
       <StatusBar barStyle="dark-content" />
 
+      <FixedTabHeader
+        contentMaxWidth={layout.contentMaxWidth}
+        horizontalPadding={layout.horizontalPadding}
+        paddingTop={10}
+      >
+        <AppHeader onUpload={() => setIsUploadModalVisible(true)} />
+        <Text style={styles.title}>Video & Audio</Text>
+        <Text style={styles.subtitle}>
+          Accelerated cloud streaming with adaptive bitrate playback.
+        </Text>
+        <WorkspaceStatus
+          error={error}
+          offline={isOffline}
+          onRetry={handleRefresh}
+        />
+        <View style={styles.searchSection}>
+          <SearchBar value={query} onChangeText={setQuery} />
+        </View>
+      </FixedTabHeader>
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -145,6 +166,7 @@ export default function MediaScreen() {
             maxWidth: layout.contentMaxWidth,
             alignSelf: "center",
             paddingHorizontal: layout.horizontalPadding,
+            paddingTop: 0,
             paddingBottom: selection.selectionMode ? 112 : 36,
           },
         ]}
@@ -159,23 +181,6 @@ export default function MediaScreen() {
           />
         }
       >
-        <AppHeader onUpload={() => setIsUploadModalVisible(true)} />
-
-        <Text style={styles.title}>Video & Audio</Text>
-        <Text style={styles.subtitle}>
-          Accelerated cloud streaming with adaptive bitrate playback.
-        </Text>
-
-        <WorkspaceStatus
-          error={error}
-          offline={isOffline}
-          onRetry={handleRefresh}
-        />
-
-        <View style={styles.searchSection}>
-          <SearchBar value={query} onChangeText={setQuery} />
-        </View>
-
         {/* Controls */}
         <View style={styles.controlBar}>
           <View>

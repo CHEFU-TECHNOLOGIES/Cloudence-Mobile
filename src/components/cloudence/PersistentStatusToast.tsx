@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { RefreshCw } from "lucide-react-native";
+import { RefreshCw, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../constants/theme";
 
@@ -28,6 +28,7 @@ export default function PersistentStatusToast({
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [translation] = useState(() => new Animated.ValueXY());
+  const [dismissedMessage, setDismissedMessage] = useState<string | null>(null);
   const [panHandlers, setPanHandlers] = useState<GestureResponderHandlers>({});
   const positionRef = useRef({ x: 0, y: 0 });
   const gestureStartRef = useRef({ x: 0, y: 0 });
@@ -85,6 +86,8 @@ export default function PersistentStatusToast({
       });
     setPanHandlers(panResponder.panHandlers);
   }, [translation]);
+
+  if (dismissedMessage === message) return null;
 
   return (
     <Modal
@@ -144,6 +147,18 @@ export default function PersistentStatusToast({
                   <Text style={styles.retryText}>Retry</Text>
                 </Pressable>
               )}
+              <Pressable
+                onPress={() => setDismissedMessage(message)}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss status message"
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.dismissButton,
+                  pressed && styles.dismissButtonPressed,
+                ]}
+              >
+                <X size={16} color={theme.colors.secondaryText} />
+              </Pressable>
             </View>
           </View>
         </Animated.View>
@@ -226,6 +241,16 @@ const styles = StyleSheet.create({
     color: theme.colors.brand,
     fontSize: 12,
     fontWeight: "700",
+  },
+  dismissButton: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
+  },
+  dismissButtonPressed: {
+    backgroundColor: theme.colors.borderSubtle,
   },
 });
 

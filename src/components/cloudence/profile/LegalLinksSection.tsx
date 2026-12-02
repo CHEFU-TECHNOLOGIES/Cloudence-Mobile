@@ -6,14 +6,15 @@ import {
 } from "react-native";
 import { ExternalLink } from "lucide-react-native";
 import { theme } from "../../../constants/theme";
+import { legalUrls } from "../../../constants/legalUrls";
 import { profileStyles as styles } from "../ProfileScreen.styles";
 import { useToast } from "../ToastProvider";
 
 const legalLinks = [
-    { label: "Privacy Policy", url: "https://cloudence.chefu.co.za/privacy" },
+    { label: "Privacy Policy", url: legalUrls.privacyPolicy },
     {
         label: "Terms and Conditions",
-        url: "https://cloudence.chefu.co.za/terms",
+        url: legalUrls.termsAndConditions,
     },
 ];
 

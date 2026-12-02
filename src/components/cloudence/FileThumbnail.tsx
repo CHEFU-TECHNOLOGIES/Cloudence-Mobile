@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { CloudFile } from "../../types/file";
+import { theme } from "../../constants/theme";
 import { getApiUrl, getAuthHeaders } from "../../lib/api/client";
 import { useSession } from "../../auth/SessionContext";
 import { getFileIconDetails } from "./fileIconDetails";
@@ -19,9 +20,7 @@ export default function FileThumbnail({ file, style }: Props) {
   const Icon = iconDetails.icon;
   const previewUrl =
     file.type === "image"
-      ? getApiUrl(
-          `/cloudence/files/${encodeURIComponent(file.id)}/content?preview=1`,
-        )
+      ? `${file.url ?? getApiUrl(`/cloudence/files/${encodeURIComponent(file.id)}/content`)}?preview=1`
       : undefined;
 
   useEffect(() => {
@@ -93,6 +92,7 @@ const styles = StyleSheet.create({
   preview: {
     ...StyleSheet.absoluteFill,
     borderRadius: 11,
+    backgroundColor: theme.colors.surfaceSubtle,
   },
   extension: {
     fontSize: 7,

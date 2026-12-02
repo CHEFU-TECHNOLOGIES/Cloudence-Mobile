@@ -197,6 +197,14 @@ export const profileStyles = StyleSheet.create({
     optionTextBox: {
         flex: 1,
     },
+    securityIcon: {
+        width: 34,
+        height: 34,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 10,
+        backgroundColor: theme.colors.brandLight,
+    },
     optionTitle: {
         fontSize: 13.5,
         fontWeight: "700",

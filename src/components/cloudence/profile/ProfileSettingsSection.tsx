@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { profileStyles as styles } from "../ProfileScreen.styles";
 import { theme } from "../../../constants/theme";
 import LegalLinksSection from "./LegalLinksSection";
+import AppLockSetting from "./AppLockSetting";
 
 type Props = {
     onSharedAccessPress: () => void;
@@ -64,6 +65,7 @@ export default function ProfileSettingsSection({
                 ))}
             </View>
 
+            <AppLockSetting />
             <LegalLinksSection />
 
             <Text accessibilityRole="header" style={styles.sectionTitle}>Account</Text>

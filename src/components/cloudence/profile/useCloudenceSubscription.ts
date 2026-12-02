@@ -19,6 +19,8 @@ import { useToast } from "../ToastProvider";
 import { requireBillingConnection } from "./billingConnection";
 import { useSubscriptionProducts } from "./useSubscriptionProducts";
 import { getCachedBillingStatus, getCachedPlayProducts } from "../../../lib/cache/billingCache";
+import { currentStoragePlan, PAID_PLANS } from '../../../lib/subscriptions/plans';
+import { planReplacement } from '../../../lib/subscriptions/planReplacement';
 
 
 export function useCloudenceSubscription({ usage, onEntitlementUpdated, plansVisible }: {
@@ -80,7 +82,7 @@ export function useCloudenceSubscription({ usage, onEntitlementUpdated, plansVis
                 if (showSuccess) {
                     showToast({
                         title: "Storage upgraded",
-                        message: "Your 50 GB storage plan is active.",
+                        message: `Your ${PAID_PLANS.find(plan => plan.productId === productId)?.storageGb} GB storage plan is active.`,
                         variant: "success",
                     });
                 }
@@ -174,6 +176,14 @@ export function useCloudenceSubscription({ usage, onEntitlementUpdated, plansVis
             const product = latestProducts.find((item) => item.id === productId);
             if (!product) throw new Error("This plan is no longer available.");
             await requireBillingConnection(reconnect);
+            const replacement = planReplacement(usage, productId, await getAvailablePurchases());
+            if (replacement.purchaseToken && replacement.subscriptionProductReplacementParams) {
+                // Verify the old purchase belongs to this signed-in account before replacement.
+                const accessToken = await getAccessToken();
+                await verifyGooglePlaySubscription(accessToken,
+                    replacement.subscriptionProductReplacementParams.oldProductId as CloudencePlayProductId,
+                    replacement.purchaseToken);
+            }
             const offer = product.subscriptionOffers?.find(
                 (item) => item.offerTokenAndroid,
             );
@@ -186,6 +196,7 @@ export function useCloudenceSubscription({ usage, onEntitlementUpdated, plansVis
                     google: {
                         skus: [productId],
                         obfuscatedAccountId,
+                        ...replacement,
                         ...(offer?.offerTokenAndroid
                             ? {
                                   subscriptionOffers: [
@@ -288,7 +299,7 @@ export function useCloudenceSubscription({ usage, onEntitlementUpdated, plansVis
 
     return {
         ...products,
-        active: usage.plan === "50gb" || usage.all > 2 * 1024 ** 3,
+        active: currentStoragePlan(usage).id !== 'free',
         billingEnabled, loading, processing, restoring, connected,
         purchaseProduct, restorePurchases, manageSubscription,
     };

@@ -15,6 +15,23 @@
         "backgroundColor": "#008080",
         "foregroundImage": "./assets/images/cloudence-favicon.png"
       },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "myaccount.chefu.co.za",
+              "pathPrefix": "/sso-callback"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "predictiveBackGestureEnabled": false,
       "package": "za.co.chefu.cloudence",
       "versionCode": 6
@@ -31,6 +48,12 @@
           "backgroundColor": "#008080",
           "image": "./assets/images/cloudence-favicon.png",
           "imageWidth": 160
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Cloudence to use Face ID to protect your workspace."
         }
       ],
       "expo-secure-store",
@@ -65,7 +88,9 @@
           "project": "cloudence-mobile",
           "organization": "chefu-technologies"
         }
-      ]
+      ],
+      "@sentry/react-native",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,

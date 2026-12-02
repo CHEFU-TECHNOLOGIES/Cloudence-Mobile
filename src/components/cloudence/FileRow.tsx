@@ -4,6 +4,7 @@ import {
   View,
   Text,
   StyleSheet,
+  Vibration,
 } from "react-native";
 import { MoreHorizontal } from "lucide-react-native";
 import { CloudFile } from "../../types/file";
@@ -11,6 +12,7 @@ import { theme } from "../../constants/theme";
 import { convertFileSize, formatDateTime } from "../../utils/fileUtils";
 import FileThumbnail from "./FileThumbnail";
 import FileSelectionCheckbox from "./FileSelectionCheckbox";
+import OwnerAvatar from "./OwnerAvatar";
 
 type Props = {
     file: CloudFile;
@@ -34,9 +36,6 @@ export default function FileRow({
     isLast = false,
 }: Props) {
     const longPressHandled = useRef(false);
-    const ownerInitial = file.owner.fullName
-        ? file.owner.fullName.charAt(0).toUpperCase()
-        : "U";
 
     return (
         <Pressable
@@ -50,6 +49,9 @@ export default function FileRow({
             }}
             onLongPress={() => {
                 longPressHandled.current = true;
+                if (onLongPress) {
+                    Vibration.vibrate(10);
+                }
                 onLongPress?.(file);
             }}
             delayLongPress={450}
@@ -77,11 +79,7 @@ export default function FileRow({
                     </Text>
                     <Text style={styles.dot}>•</Text>
                     <View style={styles.ownerRow}>
-                        <View style={styles.ownerAvatar}>
-                            <Text style={styles.ownerAvatarText}>
-                                {ownerInitial}
-                            </Text>
-                        </View>
+                        <OwnerAvatar owner={file.owner} size={14} />
                         <Text numberOfLines={1} style={styles.ownerName}>
                             {file.owner.fullName.split(" ")[0]}
                         </Text>
@@ -173,19 +171,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 3,
-    },
-    ownerAvatar: {
-        width: 14,
-        height: 14,
-        borderRadius: 7,
-        backgroundColor: theme.colors.brandLight,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    ownerAvatarText: {
-        fontSize: 8,
-        fontWeight: "800",
-        color: theme.colors.brandDark,
     },
     ownerName: {
         fontSize: 10.5,

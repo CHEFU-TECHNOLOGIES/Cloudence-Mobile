@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { currentStoragePlan } from '../../../lib/subscriptions/plans';
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Platform, Pressable, Text, View } from "react-native";
@@ -17,6 +18,18 @@ type Props = {
 
 export default function CloudenceSubscriptionCard(props: Props) {
     const [openedLocally, setOpenedLocally] = useState(false);
+    const current = currentStoragePlan(props.usage);
+    const expiry = props.usage.expiresAt
+        ? new Date(props.usage.expiresAt)
+        : null;
+    const accessThrough =
+        expiry && Number.isFinite(expiry.getTime())
+            ? expiry.toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+              })
+            : null;
     const { subscription } = useLocalSearchParams<{ subscription?: string }>();
     const plansVisible = openedLocally || subscription === "1";
     const closePlans = () => {
@@ -45,9 +58,17 @@ export default function CloudenceSubscriptionCard(props: Props) {
                 <View style={profileStyles.optionTextBox}>
                     <Text style={profileStyles.optionTitle}>Subscription</Text>
                     <Text style={profileStyles.optionSubtitle}>
-                        {billing.active
-                            ? "50 GB plan active"
-                            : "Explore storage plans"}
+                        {`${current.name} · ${current.storageGb} GB`}
+                    </Text>
+                    <Text
+                        style={[
+                            profileStyles.optionSubtitle,
+                            current.id !== "free" && styles.activeStatus,
+                        ]}
+                    >
+                        {current.id === "free"
+                            ? "No active subscription"
+                            : `Active${accessThrough ? ` · Access through ${accessThrough}` : ""}`}
                     </Text>
                 </View>
                 <ChevronRight size={18} color={theme.colors.secondaryText} />

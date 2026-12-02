@@ -2,6 +2,7 @@ import React from "react";
 import {
     Pressable,
     ActivityIndicator,
+    Linking,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -9,9 +10,11 @@ import {
     View,
     useWindowDimensions,
 } from "react-native";
+import { ArrowRight, Cloud } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import CloudenceLogo from "../components/cloudence/CloudenceLogo";
+import CloudStorageDevicesArtwork from "../components/cloudence/CloudStorageDevicesArtwork";
 import { theme } from "../constants/theme";
+import { legalUrls } from "../constants/legalUrls";
 import { useSession } from "../auth/SessionContext";
 import { useToast } from "../components/cloudence/ToastProvider";
 
@@ -52,6 +55,18 @@ export default function SignInScreen() {
         }
     };
 
+    const openLegalPage = async (label: string, url: string) => {
+        try {
+            await Linking.openURL(url);
+        } catch {
+            showToast({
+                title: `Unable to open ${label.toLowerCase()}`,
+                message: "Please try again in a moment.",
+                variant: "error",
+            });
+        }
+    };
+
     return (
         <SafeAreaView
             style={styles.root}
@@ -66,30 +81,32 @@ export default function SignInScreen() {
                 <View
                     style={[styles.content, compact && styles.compactContent]}
                 >
-                    <View style={styles.brand}>
-                        <CloudenceLogo
-                            showText
-                            textSize={24}
-                            textColor="#163D39"
-                        />
-                    </View>
-
-                    <View style={[styles.hero, compact && styles.compactHero]}>
-                        <Text
-                            accessibilityRole="header"
+                    <View style={styles.mainContent}>
+                        <View
                             style={[
-                                styles.title,
-                                compact && styles.compactTitle,
+                                styles.hero,
+                                compact && styles.compactHero,
                             ]}
                         >
-                            Everything.{"\n"}
-                            <Text style={styles.titleAccent}>
-                                In one place.
+                            <Text
+                                accessibilityRole="header"
+                                style={[
+                                    styles.title,
+                                    compact && styles.compactTitle,
+                                ]}
+                            >
+                                Your files,{"\n"}
+                                <Text style={styles.titleAccent}>
+                                    anywhere.
+                                </Text>
                             </Text>
-                        </Text>
-                        <Text style={styles.description}>
-                            Your files and workspace, together.
-                        </Text>
+                            <Text style={styles.description}>
+                                A secure and simple cloud space to store, sync,
+                                and access your files on any device.
+                            </Text>
+                        </View>
+
+                        <CloudStorageDevicesArtwork compact={compact} />
                     </View>
 
                     <View style={styles.signInSection}>
@@ -124,7 +141,7 @@ export default function SignInScreen() {
                             accessibilityLabel={
                                 isSigningIn
                                     ? "Signing in"
-                                    : "Continue with your account"
+                                    : "Get started with Cloudence"
                             }
                             accessibilityState={{
                                 disabled: isSigningIn,
@@ -138,14 +155,25 @@ export default function SignInScreen() {
                                 pressed && styles.pressedButton,
                             ]}
                         >
-                            {isSigningIn && (
-                                <ActivityIndicator color="#FFFFFF" />
+                            {isSigningIn ? (
+                                <View style={styles.signingInContent}>
+                                    <ActivityIndicator color="#FFFFFF" />
+                                    <Text style={styles.signInText}>
+                                        Getting started…
+                                    </Text>
+                                </View>
+                            ) : (
+                                <>
+                                    <Text style={styles.signInText}>
+                                        Get Started
+                                    </Text>
+                                    <ArrowRight
+                                        size={21}
+                                        color="#FFFFFF"
+                                        style={styles.signInArrow}
+                                    />
+                                </>
                             )}
-                            <Text style={styles.signInText}>
-                                {isSigningIn
-                                    ? "Signing you in…"
-                                    : "Continue with your account"}
-                            </Text>
                         </Pressable>
 
                         <Pressable
@@ -167,6 +195,36 @@ export default function SignInScreen() {
                                 </Text>
                             </Text>
                         </Pressable>
+
+                        <Text style={styles.legalConsent}>
+                            By continuing, you agree to our{" "}
+                            <Text
+                                accessibilityRole="link"
+                                onPress={() =>
+                                    void openLegalPage(
+                                        "Terms and Conditions",
+                                        legalUrls.termsAndConditions,
+                                    )
+                                }
+                                style={styles.legalLink}
+                            >
+                                Terms and Conditions
+                            </Text>
+                            {" and "}
+                            <Text
+                                accessibilityRole="link"
+                                onPress={() =>
+                                    void openLegalPage(
+                                        "Privacy Policy",
+                                        legalUrls.privacyPolicy,
+                                    )
+                                }
+                                style={styles.legalLink}
+                            >
+                                Privacy Policy
+                            </Text>
+                            .
+                        </Text>
                     </View>
                 </View>
             </ScrollView>
@@ -177,7 +235,7 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
     root: {
         flex: 1,
-        backgroundColor: "#F8F7F2",
+        backgroundColor: theme.colors.surface,
     },
     scroll: {
         flex: 1,
@@ -189,77 +247,81 @@ const styles = StyleSheet.create({
     content: {
         flexGrow: 1,
         width: "100%",
-        maxWidth: 560,
-        paddingHorizontal: 28,
-        paddingTop: 24,
-        paddingBottom: 24,
+        maxWidth: 520,
+        paddingHorizontal: 26,
+        paddingTop: 12,
+        paddingBottom: 16,
+        justifyContent: "space-between",
     },
     compactContent: {
         paddingHorizontal: 22,
-        paddingTop: 16,
+        paddingTop: 6,
+    },
+    mainContent: {
+        flexGrow: 1,
     },
     brand: {
-        alignItems: "flex-start",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 9,
+        marginTop: 8,
+    },
+    brandName: {
+        color: theme.colors.textDark,
+        fontSize: 27,
+        fontWeight: "800",
+        letterSpacing: -0.8,
     },
     hero: {
-        flexGrow: 1,
-        justifyContent: "center",
-        paddingVertical: 48,
+        alignItems: "center",
+        paddingHorizontal: 4,
+        paddingTop: 30,
     },
     compactHero: {
-        paddingVertical: 32,
+        paddingTop: 20,
     },
     title: {
-        color: "#163D39",
-        fontSize: 54,
-        lineHeight: 58,
-        fontWeight: "600",
-        letterSpacing: -2.4,
+        color: theme.colors.textDark,
+        fontSize: 45,
+        lineHeight: 50,
+        fontWeight: "800",
+        letterSpacing: -1.7,
+        textAlign: "center",
     },
     compactTitle: {
-        fontSize: 44,
-        lineHeight: 48,
-        letterSpacing: -1.8,
+        fontSize: 39,
+        lineHeight: 43,
+        letterSpacing: -1.4,
     },
     titleAccent: {
         color: theme.colors.brand,
     },
     description: {
-        color: "#62716B",
-        fontSize: 15,
-        lineHeight: 24,
-        maxWidth: 330,
-        marginTop: 24,
-    },
-    signInSection: {
-        paddingTop: 24,
-        paddingBottom: 16,
-    },
-    accountPrompt: {
-        color: "#62716B",
-        fontSize: 13,
-        lineHeight: 20,
+        color: theme.colors.secondaryText,
+        fontSize: 14,
+        lineHeight: 22,
+        maxWidth: 360,
+        marginTop: 16,
         textAlign: "center",
     },
-    accountLink: {
-        minHeight: 44,
-        justifyContent: "center",
-    },
-    accountLinkText: {
-        color: theme.colors.brandDark,
-        fontWeight: "700",
-        textDecorationLine: "underline",
+    signInSection: {
+        paddingTop: 16,
+        paddingBottom: 4,
     },
     signInButton: {
         minHeight: 58,
         paddingHorizontal: 20,
         paddingVertical: 16,
-        borderRadius: 16,
-        backgroundColor: "#006F6B",
-        flexDirection: "row",
+        borderRadius: 20,
+        backgroundColor: theme.colors.brand,
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
+        shadowColor: theme.colors.brandDark,
+        shadowOffset: { width: 0, height: 7 },
+        shadowOpacity: 0.2,
+        shadowRadius: 12,
+        elevation: 4,
     },
     disabledButton: {
         opacity: 0.6,
@@ -268,11 +330,47 @@ const styles = StyleSheet.create({
         opacity: 0.88,
     },
     signInText: {
-        flexShrink: 1,
         color: "#FFFFFF",
-        fontSize: 15,
+        fontSize: 17,
         fontWeight: "700",
         textAlign: "center",
+    },
+    legalConsent: {
+        color: theme.colors.secondaryText,
+        fontSize: 11,
+        lineHeight: 16,
+        textAlign: "center",
+        marginTop: 10,
+        paddingHorizontal: 10,
+    },
+    legalLink: {
+        color: theme.colors.brandDark,
+        fontWeight: "700",
+        textDecorationLine: "underline",
+    },
+    signingInContent: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+    },
+    signInArrow: {
+        position: "absolute",
+        right: 22,
+    },
+    accountLink: {
+        minHeight: 44,
+        justifyContent: "center",
+    },
+    accountPrompt: {
+        color: theme.colors.secondaryText,
+        fontSize: 13,
+        lineHeight: 20,
+        textAlign: "center",
+    },
+    accountLinkText: {
+        color: theme.colors.brandDark,
+        fontWeight: "700",
+        textDecorationLine: "underline",
     },
     errorBox: {
         padding: 14,

@@ -2,6 +2,7 @@ import { apiRequest } from "./client";
 
 export const CLOUDENCE_PLAY_PRODUCTS = [
   "cloudence_pro_monthly",
+  "cloudence_pro_plus_monthly",
 ] as const;
 
 export type CloudencePlayProductId =
@@ -27,7 +28,7 @@ export function isCloudencePlayProductId(
 
 export async function getGooglePlayBillingStatus(accessToken: string) {
   const result = await apiRequest<unknown>(
-    "/cloudence/billing/google-play/status",
+    "/cloudence/billing/google-play/status?catalog=2",
     accessToken,
   );
   if (
