@@ -2,7 +2,7 @@
   "expo": {
     "name": "Cloudence",
     "slug": "cloudence",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/images/cloudence-favicon.png",
     "scheme": "cloudence",
@@ -34,7 +34,7 @@
       ],
       "predictiveBackGestureEnabled": false,
       "package": "za.co.chefu.cloudence",
-      "versionCode": 6
+      "versionCode": 7
     },
     "web": {
       "output": "static",
