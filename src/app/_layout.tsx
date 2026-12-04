@@ -101,7 +101,7 @@ function AuthenticatedNavigator() {
         visible={
           status === "authenticated" &&
           segments[0] === "(tabs)" &&
-          !selectionByScreen[segments[1] ?? ""]
+         !selectionByScreen[Array.from(segments)[1] ?? ""]
         }
         onScanned={(asset) => {
           addAssetsToQueue([asset]);
